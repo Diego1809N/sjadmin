@@ -118,19 +118,19 @@ function buildRows(contratos: LP[], historial: Hist[]): Row[] {
         proximo = addMonthsKeepingDay(proximo, intervalo);
       }
       if (inRange(proximo)) {
-      rows.push({
-        key: `lp-${lp.id}-actualiza`,
-        locatario: locatarioNom,
-        locador: locadorNom,
-        propiedad: propNom,
-        estado: "actualiza",
-        fecha: proximo,
-        fechaStr: fmtDate(proximo),
-        indice,
-        intervaloMeses: intervalo,
-        ultimoMonto: ultimo,
-        diasRestantes: Math.ceil((proximo.getTime() - today.getTime()) / 86400000),
-      });
+        rows.push({
+          key: `lp-${lp.id}-actualiza`,
+          locatario: locatarioNom,
+          locador: locadorNom,
+          propiedad: propNom,
+          estado: "actualiza",
+          fecha: proximo,
+          fechaStr: fmtDate(proximo),
+          indice,
+          intervaloMeses: intervalo,
+          ultimoMonto: ultimo,
+          diasRestantes: Math.ceil((proximo.getTime() - today.getTime()) / 86400000),
+        });
       }
     }
   });
@@ -162,13 +162,12 @@ function badge(estado: Row["estado"]) {
 }
 
 export default function Vencimientos() {
-  const { data: locatarios = [], isLoading: l1 } = useQuery({
+  const { data: contratos = [], isLoading: l1 } = useQuery({
     queryKey: ["vencimientos-locatarios"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("locatarios")
+        .from("locatario_propiedades")
         .select(`
-          id, nombre, monto_base,
           id, locatario_id, fecha_inicio, fecha_fin,
           intervalo_ajuste_meses, indice_actualizacion,
           fecha_ultimo_ajuste, monto_base,
@@ -196,7 +195,7 @@ export default function Vencimientos() {
     },
   });
 
-  const rows = useMemo(() => buildRows(locatarios, historial), [locatarios, historial]);
+  const rows = useMemo(() => buildRows(contratos, historial), [contratos, historial]);
   const isLoading = l1 || l2;
 
   const handlePrint = () => window.print();
