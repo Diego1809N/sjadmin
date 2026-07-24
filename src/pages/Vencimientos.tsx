@@ -106,15 +106,15 @@ function buildRows(locatarios: Loc[], historial: Hist[]): Row[] {
       const diasFin = Math.ceil((fin.getTime() - today.getTime()) / 86400000);
       const diasAj = Math.ceil((proximo.getTime() - today.getTime()) / 86400000);
 
-      // Rango: desde hoy hasta el fin del próximo mes calendario
-      const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+      // Rango: mes calendario siguiente (del 1 al último día)
+      const startNextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+      startNextMonth.setHours(0, 0, 0, 0);
       const endOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 2, 0);
       endOfNextMonth.setHours(23, 59, 59, 999);
-      const inRange = (d: Date) => d >= today && d <= endOfNextMonth;
+      const inRange = (d: Date) => d >= startNextMonth && d <= endOfNextMonth;
       const finProximo = inRange(fin);
       const ajProximo = inRange(proximo);
       if (!finProximo && !ajProximo) return;
-      void nextMonth;
 
       let estado: Row["estado"];
       let fechaEv: Date;
