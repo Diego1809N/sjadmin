@@ -6,23 +6,22 @@ import { Loader2, Download, AlertTriangle, TrendingUp, FileX } from "lucide-reac
 
 type LP = {
   id: string;
+  locatario_id: string;
   fecha_inicio: string | null;
   fecha_fin: string | null;
   intervalo_ajuste_meses: number | null;
   indice_actualizacion: string | null;
   fecha_ultimo_ajuste: string | null;
   monto_base: number | string | null;
+  locatarios: {
+    id: string;
+    nombre: string;
+    monto_base: number | string | null;
+  } | null;
   propiedades: {
     direccion: string;
     locadores: { nombre: string } | null;
   } | null;
-};
-
-type Loc = {
-  id: string;
-  nombre: string;
-  monto_base: number | string | null;
-  locatario_propiedades: LP[];
 };
 
 type Hist = { locatario_id: string; monto: number; fecha_desde: string };
@@ -56,9 +55,22 @@ function parseLocalDate(s: string): Date {
   return new Date(y, (m ?? 1) - 1, d ?? 1);
 }
 
-function buildRows(locatarios: Loc[], historial: Hist[]): Row[] {
+function addMonthsKeepingDay(date: Date, months: number) {
+  const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(date.getDate(), lastDay));
+  target.setHours(0, 0, 0, 0);
+  return target;
+}
+
+function buildRows(contratos: LP[], historial: Hist[]): Row[] {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  const startNextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  startNextMonth.setHours(0, 0, 0, 0);
+  const endOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+  endOfNextMonth.setHours(23, 59, 59, 999);
+  const inRange = (d: Date) => d >= startNextMonth && d <= endOfNextMonth;
 
   // Last registered amount per locatario from historial_precios (highest fecha_desde)
   const lastMonto = new Map<string, number>();
@@ -69,80 +81,58 @@ function buildRows(locatarios: Loc[], historial: Hist[]): Row[] {
 
   const rows: Row[] = [];
 
-  locatarios.forEach((loc) => {
-    const lps = loc.locatario_propiedades ?? [];
+  contratos.forEach((lp) => {
+    const locId = lp.locatario_id || lp.locatarios?.id || "";
+    const locatarioNom = lp.locatarios?.nombre ?? "—";
+    const locadorNom = lp.propiedades?.locadores?.nombre ?? "—";
+    const propNom = lp.propiedades?.direccion ?? "—";
+    // El monto vigente vive en lp.monto_base: es el último período cargado, aunque sea futuro.
+    const ultimo = Number(lp.monto_base) || lastMonto.get(locId) || Number(lp.locatarios?.monto_base) || 0;
+    const indice = lp.indice_actualizacion ?? "—";
+    const intervalo = lp.intervalo_ajuste_meses ?? null;
 
-    if (lps.length === 0) return;
-
-    lps.forEach((lp) => {
-      const locadorNom = lp.propiedades?.locadores?.nombre ?? "—";
-      const propNom = lp.propiedades?.direccion ?? "—";
-      // El monto vigente vive en lp.monto_base (historial_precios sólo guarda períodos pasados).
-      const ultimo = Number(lp.monto_base) || lastMonto.get(loc.id) || 0;
-      const indice = lp.indice_actualizacion ?? "—";
-      const intervalo = lp.intervalo_ajuste_meses ?? null;
-
-      // Sin datos base de contrato → no aplica
-      if (!lp.fecha_inicio || !lp.fecha_fin || !intervalo) return;
-
-      // Próximo ajuste contractual
-      const inicio = parseLocalDate(lp.fecha_inicio);
-      let proximo = new Date(inicio);
-      while (proximo <= today) {
-        proximo.setMonth(proximo.getMonth() + intervalo);
-      }
-      if (lp.fecha_ultimo_ajuste) {
-        const last = parseLocalDate(lp.fecha_ultimo_ajuste);
-        last.setHours(0, 0, 0, 0);
-        const periodoInicio = new Date(proximo);
-        periodoInicio.setMonth(periodoInicio.getMonth() - intervalo);
-        if (last >= periodoInicio) {
-          proximo.setMonth(proximo.getMonth() + intervalo);
-        }
-      }
-
+    if (lp.fecha_fin) {
       const fin = parseLocalDate(lp.fecha_fin);
       fin.setHours(0, 0, 0, 0);
-      const diasFin = Math.ceil((fin.getTime() - today.getTime()) / 86400000);
-      const diasAj = Math.ceil((proximo.getTime() - today.getTime()) / 86400000);
-
-      // Rango: mes calendario siguiente (del 1 al último día)
-      const startNextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-      startNextMonth.setHours(0, 0, 0, 0);
-      const endOfNextMonth = new Date(today.getFullYear(), today.getMonth() + 2, 0);
-      endOfNextMonth.setHours(23, 59, 59, 999);
-      const inRange = (d: Date) => d >= startNextMonth && d <= endOfNextMonth;
-      const finProximo = inRange(fin);
-      const ajProximo = inRange(proximo);
-      if (!finProximo && !ajProximo) return;
-
-      let estado: Row["estado"];
-      let fechaEv: Date;
-      let dias: number;
-      if (finProximo && (!ajProximo || diasFin <= diasAj)) {
-        estado = "vence";
-        fechaEv = fin;
-        dias = diasFin;
-      } else {
-        estado = "actualiza";
-        fechaEv = proximo;
-        dias = diasAj;
+      if (inRange(fin)) {
+        rows.push({
+          key: `lp-${lp.id}-vence`,
+          locatario: locatarioNom,
+          locador: locadorNom,
+          propiedad: propNom,
+          estado: "vence",
+          fecha: fin,
+          fechaStr: fmtDate(fin),
+          indice,
+          intervaloMeses: intervalo,
+          ultimoMonto: ultimo,
+          diasRestantes: Math.ceil((fin.getTime() - today.getTime()) / 86400000),
+        });
       }
+    }
 
-      rows.push({
-        key: `lp-${lp.id}`,
-        locatario: loc.nombre,
-        locador: locadorNom,
-        propiedad: propNom,
-        estado,
-        fecha: fechaEv,
-        fechaStr: fmtDate(fechaEv),
-        indice,
-        intervaloMeses: intervalo,
-        ultimoMonto: ultimo,
-        diasRestantes: dias,
-      });
-    });
+    if (lp.fecha_inicio && intervalo && intervalo > 0) {
+      const inicio = parseLocalDate(lp.fecha_inicio);
+      let proximo = addMonthsKeepingDay(inicio, intervalo);
+      while (proximo < startNextMonth) {
+        proximo = addMonthsKeepingDay(proximo, intervalo);
+      }
+      if (inRange(proximo)) {
+        rows.push({
+          key: `lp-${lp.id}-actualiza`,
+          locatario: locatarioNom,
+          locador: locadorNom,
+          propiedad: propNom,
+          estado: "actualiza",
+          fecha: proximo,
+          fechaStr: fmtDate(proximo),
+          indice,
+          intervaloMeses: intervalo,
+          ultimoMonto: ultimo,
+          diasRestantes: Math.ceil((proximo.getTime() - today.getTime()) / 86400000),
+        });
+      }
+    }
   });
 
   // Orden: locador → locatario → fecha
@@ -172,25 +162,24 @@ function badge(estado: Row["estado"]) {
 }
 
 export default function Vencimientos() {
-  const { data: locatarios = [], isLoading: l1 } = useQuery({
+  const { data: contratos = [], isLoading: l1 } = useQuery({
     queryKey: ["vencimientos-locatarios"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("locatarios")
+        .from("locatario_propiedades")
         .select(`
-          id, nombre, monto_base,
-          locatario_propiedades (
-            id, fecha_inicio, fecha_fin,
-            intervalo_ajuste_meses, indice_actualizacion,
-            fecha_ultimo_ajuste, monto_base,
-            propiedades (
-              direccion,
-              locadores ( nombre )
-            )
+          id, locatario_id, fecha_inicio, fecha_fin,
+          intervalo_ajuste_meses, indice_actualizacion,
+          fecha_ultimo_ajuste, monto_base,
+          locatarios ( id, nombre, monto_base ),
+          propiedades (
+            direccion,
+            locadores ( nombre )
           )
-        `);
+        `)
+        .not("locatario_id", "is", null);
       if (error) throw error;
-      return (data ?? []) as unknown as Loc[];
+      return (data ?? []) as unknown as LP[];
     },
   });
 
@@ -206,7 +195,7 @@ export default function Vencimientos() {
     },
   });
 
-  const rows = useMemo(() => buildRows(locatarios, historial), [locatarios, historial]);
+  const rows = useMemo(() => buildRows(contratos, historial), [contratos, historial]);
   const isLoading = l1 || l2;
 
   const handlePrint = () => window.print();
@@ -219,7 +208,7 @@ export default function Vencimientos() {
     <>
       {/* Print view */}
       {createPortal(
-        <div className="listing-print">
+        <div className="hidden print:block listing-print">
           <div className="lp-page">
             <div className="lp-header">
               <img src="/logo.png" alt="Logo" className="lp-logo" />
