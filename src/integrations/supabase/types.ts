@@ -24,12 +24,13 @@ export type Database = {
           estado: string
           id: string
           motivo_rechazo: string | null
-          payload: Json
+          payload: NonNullable<Json>
           resolved_at: string | null
           resuelto_por: string | null
           tipo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           creado_por?: string | null
           created_at?: string
@@ -39,7 +40,7 @@ export type Database = {
           estado?: string
           id?: string
           motivo_rechazo?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           resolved_at?: string | null
           resuelto_por?: string | null
           tipo: string
@@ -54,7 +55,7 @@ export type Database = {
           estado?: string
           id?: string
           motivo_rechazo?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           resolved_at?: string | null
           resuelto_por?: string | null
           tipo?: string
@@ -88,6 +89,7 @@ export type Database = {
           tipo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           datos_extra?: Json | null
@@ -150,6 +152,7 @@ export type Database = {
           monto: number
           propiedad_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fecha_desde?: string
@@ -197,6 +200,7 @@ export type Database = {
           telefono: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           direccion?: string | null
@@ -234,6 +238,7 @@ export type Database = {
           notas: string | null
           propiedad_id: string
         }
+        ComputedFields: never
         Insert: {
           fecha_fin?: string | null
           fecha_inicio?: string | null
@@ -291,6 +296,7 @@ export type Database = {
           telefono: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dni?: string | null
@@ -333,6 +339,7 @@ export type Database = {
           tipo: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descripcion?: string | null
@@ -386,6 +393,7 @@ export type Database = {
           updated_at: string
           vencimiento: string | null
         }
+        ComputedFields: never
         Insert: {
           agua?: number
           arreglos?: number
@@ -452,9 +460,10 @@ export type Database = {
           notas: string | null
           propiedad_id: string | null
           servicios: string[]
-          servicios_detalle: Json
+          servicios_detalle: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -462,7 +471,7 @@ export type Database = {
           notas?: string | null
           propiedad_id?: string | null
           servicios?: string[]
-          servicios_detalle?: Json
+          servicios_detalle?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -472,7 +481,7 @@ export type Database = {
           notas?: string | null
           propiedad_id?: string | null
           servicios?: string[]
-          servicios_detalle?: Json
+          servicios_detalle?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: [
@@ -497,7 +506,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      next_nro_serie: { Args: never; Returns: string }
+      next_nro_serie: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never
@@ -516,12 +525,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -545,11 +554,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -570,11 +579,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -595,11 +604,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -612,11 +621,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
