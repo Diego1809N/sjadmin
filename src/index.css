@@ -257,9 +257,7 @@
 
   /* Generic listing print (Locadores / Locatarios) */
   .listing-print {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
+    position: static !important;
     width: 100% !important;
     display: block !important;
     color: #111;
@@ -267,6 +265,13 @@
   }
   .listing-print .lp-page {
     padding: 14mm 12mm;
+  }
+  .listing-print .lp-table thead {
+    display: table-header-group;
+  }
+  .listing-print .lp-table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
   .listing-print .lp-header {
     display: flex;

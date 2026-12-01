@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Users, Pencil, X, Trash2, Bell, Search, Loader2, Printer, Clock, RefreshCw } from "lucide-react";
@@ -20,6 +21,12 @@ function exportToCSV(filename: string, rows: Record<string, string | number | nu
   const a = document.createElement("a");
   a.href = url; a.download = filename; a.click();
   URL.revokeObjectURL(url);
+}
+
+function fmtFecha(s: string | null | undefined) {
+  if (!s) return "—";
+  const [y, m, d] = s.slice(0, 10).split("-");
+  return d && m && y ? `${d}/${m}/${y}` : s;
 }
 
 type Locatario = {
@@ -862,6 +869,7 @@ export default function Locatarios() {
     </div>
 
     {/* Printable area: ordered by Locador */}
+    {createPortal(
     <div className="hidden print:block listing-print">
       <div className="lp-page">
         <header className="lp-header">
@@ -924,8 +932,8 @@ export default function Locatarios() {
                             <td>{l.dni ?? "—"}</td>
                             <td>{l.telefono ?? "—"}</td>
                             <td>{lp.propiedades?.direccion ?? "—"}</td>
-                            <td>{lp.fecha_inicio ?? "—"}</td>
-                            <td>{lp.fecha_fin ?? "—"}</td>
+                            <td>{fmtFecha(lp.fecha_inicio)}</td>
+                            <td>{fmtFecha(lp.fecha_fin)}</td>
                             <td>${Number(lp.monto_base).toLocaleString("es-AR")}</td>
                           </tr>
                         ))}
@@ -952,8 +960,8 @@ export default function Locatarios() {
                         <tr key={lp.id}>
                           <td>{l.nombre}</td>
                           <td>{lp.propiedades?.direccion ?? "—"}</td>
-                          <td>{lp.fecha_inicio ?? "—"}</td>
-                          <td>{lp.fecha_fin ?? "—"}</td>
+                          <td>{fmtFecha(lp.fecha_inicio)}</td>
+                          <td>{fmtFecha(lp.fecha_fin)}</td>
                           <td>${Number(lp.monto_base).toLocaleString("es-AR")}</td>
                         </tr>
                       ))}
@@ -996,6 +1004,8 @@ export default function Locatarios() {
         </footer>
       </div>
     </div>
+    , document.body
+    )}
     </>
   );
 }

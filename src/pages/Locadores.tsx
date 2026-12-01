@@ -1,8 +1,15 @@
 import { useState, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { UserCheck, Building2, Plus, Trash2, X, Check, Pencil, Loader2, Printer, Search } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+
+function fmtFecha(s: string | null | undefined) {
+  if (!s) return "—";
+  const [y, m, d] = s.slice(0, 10).split("-");
+  return d && m && y ? `${d}/${m}/${y}` : s;
+}
 
 function exportToCSV(filename: string, rows: Record<string, string | number | null | undefined>[]) {
   if (!rows.length) return;
@@ -551,6 +558,7 @@ export default function Locadores() {
     </div>
 
     {/* Printable area: ordered by Locador */}
+    {createPortal(
     <div className="hidden print:block listing-print">
       <div className="lp-page">
         <header className="lp-header">
@@ -602,8 +610,8 @@ export default function Locadores() {
                             {contratos.map((c) => (
                               <tr key={c.id}>
                                 <td>{c.locatarios?.nombre ?? "—"}</td>
-                                <td>{c.fecha_inicio ?? "—"}</td>
-                                <td>{c.fecha_fin ?? "—"}</td>
+                                <td>{fmtFecha(c.fecha_inicio)}</td>
+                                <td>{fmtFecha(c.fecha_fin)}</td>
                                 <td>${Number(c.monto_base).toLocaleString("es-AR")}</td>
                                 <td>{c.intervalo_ajuste_meses ?? "—"}</td>
                                 <td>{c.indice_actualizacion ?? "—"}</td>
@@ -625,6 +633,8 @@ export default function Locadores() {
         </footer>
       </div>
     </div>
+    , document.body
+    )}
     </>
   );
 }
