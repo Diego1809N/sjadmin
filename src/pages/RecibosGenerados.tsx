@@ -50,6 +50,9 @@ const getMonthLabel = (offsetFromNow: number) => {
 };
 
 const months = [
+  { label: getMonthLabel(-5), offset: -5 },
+  { label: getMonthLabel(-4), offset: -4 },
+  { label: getMonthLabel(-3), offset: -3 },
   { label: getMonthLabel(-2), offset: -2 },
   { label: getMonthLabel(-1), offset: -1 },
   { label: getMonthLabel(0), offset: 0 },
@@ -187,14 +190,25 @@ export default function RecibosGenerados() {
   const { data: recibos = [], isLoading } = useQuery({
     queryKey: ["recibos"],
     queryFn: async () => {
-      const threeMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString().split("T")[0];
-      const { data, error } = await supabase
-        .from("recibos")
-        .select("id, nro_serie, fecha, locatario_nombre, locador_nombre, propiedad, monto, expensas, agua, luz, gas, arreglos, servicios, periodo_desde, periodo_hasta, vencimiento, concepto, estado, fecha_entrega")
-        .gte("fecha", threeMonthsAgo)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data as Recibo[];
+      const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString().split("T")[0];
+      const pageSize = 1000;
+      const allRecibos: Recibo[] = [];
+
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("recibos")
+          .select("id, nro_serie, fecha, locatario_nombre, locador_nombre, propiedad, monto, expensas, agua, luz, gas, arreglos, servicios, periodo_desde, periodo_hasta, vencimiento, concepto, estado, fecha_entrega")
+          .gte("fecha", sixMonthsAgo)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(from, from + pageSize - 1);
+        if (error) throw error;
+        const page = (data ?? []) as Recibo[];
+        allRecibos.push(...page);
+        if (page.length < pageSize) break;
+      }
+
+      return allRecibos;
     },
   });
 
@@ -283,7 +297,7 @@ export default function RecibosGenerados() {
       <div className="p-6 space-y-4 no-print">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Recibos Generados</h1>
-          <p className="text-sm text-muted-foreground">Últimos 3 meses — {filtered.length} recibos</p>
+          <p className="text-sm text-muted-foreground">Últimos 6 meses — {filtered.length} recibos</p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
